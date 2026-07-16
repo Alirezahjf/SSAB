@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>پنل مدیریت سیستم هوشمند پاسخگویی (AI Support RAG)</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.rtl.min.css" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Tahoma', 'Vazirmatn', sans-serif;
+            background-color: #f8f9fa;
+            color: #333;
+        }
+        .navbar {
+            background-color: #1a237e;
+        }
+        .card {
+            border-radius: 12px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.05);
+            border: none;
+            margin-bottom: 24px;
+        }
+        .card-header {
+            background-color: #fff;
+            border-bottom: 2px solid #e9ecef;
+            font-weight: bold;
+            padding: 16px 20px;
+        }
+        .btn-custom {
+            background-color: #3949ab;
+            color: white;
+            border-radius: 8px;
+        }
+        .btn-custom:hover {
+            background-color: #283593;
+            color: white;
+        }
+        .status-badge {
+            font-size: 0.85em;
+            padding: 6px 12px;
+            border-radius: 20px;
+        }
+    </style>
+</head>
+<body>
+
+<nav class="navbar navbar-dark mb-4 shadow-sm">
+    <div class="container">
+        <span class="navbar-brand mb-0 h1">🧠 پنل مدیریت سیستم هوشمند پشتیبانی RAG</span>
+        <a href="/api/auth/logout" class="btn btn-outline-light btn-sm">خروج از حساب</a>
+    </div>
+</nav>
+
+<div class="container">
+    <div class="row">
+        <!-- پنل آپلود فایل جدید -->
+        <div class="col-md-5">
+            <div class="card">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <span>📤 آپلود سند جدید (Dynamic Knowledge Update)</span>
+                </div>
+                <div class="card-body">
+                    <p class="text-muted small">فایل‌های PDF یا TXT شرکت را آپلود کنید. سیستم به صورت خودکار متن را چانک‌بندی کرده و در ChromaDB ایندکس می‌کند.</p>
+                    
+                    <form id="uploadForm">
+                        <div class="mb-3">
+                            <label for="fileInput" class="form-label">انتخاب فایل اسناد (PDF / TXT):</label>
+                            <input class="form-control" type="file" id="fileInput" accept=".pdf,.txt" required>
+                        </div>
+                        <div class="d-grid">
+                            <button type="submit" class="btn btn-custom" id="uploadBtn">
+                                <span id="spinner" class="spinner-border spinner-border-sm d-none" role="status"></span>
+                                آپلود و پردازش هوشمند
+                            </button>
+                        </div>
+                    </form>
+                    <div id="uploadAlert" class="alert mt-3 d-none" role="alert"></div>
+                </div>
+            </div>
+
+            <!-- تست سریع RAG -->
+            <div class="card">
+                <div class="card-header">🧪 تست زنده پاسخگویی (RAG Engine Test)</div>
+                <div class="card-body">
+                    <div class="mb-3">
+                        <label class="form-label">سوال آزمایشی خود را وارد کنید:</label>
+                        <input type="text" id="testQuery" class="form-control" placeholder="مثلاً: شرایط بازگشت کالا چگونه است؟">
+                    </div>
+                    <div class="d-grid">
+                        <button class="btn btn-outline-primary" id="testBtn">ارسال پرسش به هوش مصنوعی</button>
+                    </div>
+                    <div id="testResult" class="mt-3 p-3 bg-light rounded border d-none"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- لیست اسناد موجود -->
+        <div class="col-md-7">
+            <div class="card">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <span>📚 اسناد فعال در پایگاه‌دانش (ChromaDB)</span>
+                    <button class="btn btn-sm btn-outline-secondary" onclick="loadDocuments()">🔄 به‌روزرسانی لیست</button>
+                </div>
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>نام فایل</th>
+                                    <th>نوع</th>
+                                    <th>تعداد چانک</th>
+                                    <th>تاریخ آپلود</th>
+                                    <th>عملیات</th>
+                                </tr>
+                            </thead>
+                            <tbody id="docsTableBody">
+                                {% for doc in documents %}
+                                <tr>
+                                    <td><strong>{{ doc.filename }}</strong></td>
+                                    <td><span class="badge bg-info text-dark">{{ doc.file_type }}</span></td>
+                                    <td>{{ doc.chunk_count }} تکه</td>
+                                    <td><small class="text-muted">{{ doc.upload_date }}</small></td>
+                                    <td>
+                                        <button class="btn btn-sm btn-danger" onclick="deleteDoc('{{ doc.filename }}')">حذف</button>
+                                    </td>
+                                </tr>
+                                {% else %}
+                                <tr>
+                                    <td colspan="5" class="text-center text-muted py-4">هیچ سندی هنوز آپلود و ایندکس نشده است.</td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    document.getElementById('uploadForm').addEventListener('submit', async function(e) {
+        e.preventDefault();
+        const fileInput = document.getElementById('fileInput');
+        const alertBox = document.getElementById('uploadAlert');
+        const uploadBtn = document.getElementById('uploadBtn');
+        const spinner = document.getElementById('spinner');
+
+        if (!fileInput.files[0]) return;
+
+        const formData = new FormData();
+        formData.append('file', fileInput.files[0]);
+
+        uploadBtn.disabled = true;
+        spinner.classList.remove('d-none');
+        alertBox.classList.add('d-none');
+
+        try {
+            const response = await fetch('/api/admin/upload', {
+                method: 'POST',
+                body: formData
+            });
+            const data = await response.json();
+
+            alertBox.classList.remove('d-none');
+            if (response.ok) {
+                alertBox.className = 'alert alert-success mt-3';
+                alertBox.textContent = data.message;
+                fileInput.value = '';
+                loadDocuments();
+            } else {
+                alertBox.className = 'alert alert-danger mt-3';
+                alertBox.textContent = data.error || data.message || 'خطایی رخ داد.';
+            }
+        } catch (err) {
+            alertBox.classList.remove('d-none');
+            alertBox.className = 'alert alert-danger mt-3';
+            alertBox.textContent = 'خطا در ارتباط با سرور: ' + err.message;
+        } finally {
+            uploadBtn.disabled = false;
+            spinner.classList.add('d-none');
+        }
+    });
+
+    async function loadDocuments() {
+        try {
+            const response = await fetch('/api/admin/documents');
+            const data = await response.json();
+            if (data.status === 'success') {
+                const tbody = document.getElementById('docsTableBody');
+                tbody.innerHTML = '';
+                if (data.documents.length === 0) {
+                    tbody.innerHTML = '<tr><td colspan="5" class="text-center text-muted py-4">هیچ سندی هنوز آپلود و ایندکس نشده است.</td></tr>';
+                    return;
+                }
+                data.documents.forEach(doc => {
+                    tbody.innerHTML += `
+                        <tr>
+                            <td><strong>${doc.filename}</strong></td>
+                            <td><span class="badge bg-info text-dark">${doc.file_type}</span></td>
+                            <td>${doc.chunk_count} تکه</td>
+                            <td><small class="text-muted">${doc.upload_date || 'نامشخص'}</small></td>
+                            <td><button class="btn btn-sm btn-danger" onclick="deleteDoc('${doc.filename}')">حذف</button></td>
+                        </tr>
+                    `;
+                });
+            }
+        } catch (err) {
+            console.error('Error loading documents:', err);
+        }
+    }
+
+    async function deleteDoc(filename) {
+        if (!confirm(`آیا از حذف فایل "${filename}" و تمامی چانک‌های آن اطمینان دارید؟`)) return;
+        try {
+            const response = await fetch(`/api/admin/documents/${encodeURIComponent(filename)}`, {
+                method: 'DELETE'
+            });
+            const data = await response.json();
+            if (response.ok) {
+                alert(data.message);
+                loadDocuments();
+            } else {
+                alert(data.error || data.message || 'خطا در حذف سند');
+            }
+        } catch (err) {
+            alert('خطا در ارتباط با سرور: ' + err.message;
+        }
+    }
+
+    document.getElementById('testBtn').addEventListener('click', async function() {
+        const queryInput = document.getElementById('testQuery');
+        const resultBox = document.getElementById('testResult');
+        if (!queryInput.value.trim()) return;
+
+        resultBox.classList.remove('d-none');
+        resultBox.innerHTML = '<span class="spinner-border spinner-border-sm text-primary"></span> در حال استنتاج پاسخ از مدل هوش مصنوعی...';
+
+        try {
+            const response = await fetch('/api/admin/query', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({query: queryInput.value})
+            });
+            const data = await response.json();
+            if (response.ok) {
+                let sourcesHtml = '';
+                if (data.sources && data.sources.length > 0) {
+                    sourcesHtml = '<hr><p class="mb-1 small text-muted"><strong>منابع مستند استفاده شده:</strong></p><ul class="small mb-0">';
+                    data.sources.forEach(src => {
+                        sourcesHtml += `<li><code>${src.filename}</code> ${src.page !== null ? '(صفحه ' + (src.page+1) + ')' : ''}: ${src.content_snippet}</li>`;
+                    });
+                    sourcesHtml += '</ul>';
+                }
+                resultBox.innerHTML = `<strong>پاسخ سیستم (${data.execution_time_ms ? data.execution_time_ms.toFixed(1) + 'ms' : ''}):</strong><p class="mt-2 mb-0">${data.answer}</p>${sourcesHtml}`;
+            } else {
+                resultBox.innerHTML = `<span class="text-danger">خطا: ${data.error || 'خطای سرور'}</span>`;
+            }
+        } catch (err) {
+            resultBox.innerHTML = `<span class="text-danger">خطا در ارتباط با سرور: ${err.message}</span>`;
+        }
+    });
+</script>
+</body>
+</html>
