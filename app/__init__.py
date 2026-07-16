@@ -41,6 +41,24 @@ def create_app(config_class: Type[Config] = Config) -> Flask:
         # ثبت بلواپرینت‌های (Blueprints) ماژول‌های مختلف
         app.register_blueprint(auth_bp)
         app.register_blueprint(admin_bp)
+        # New blueprints for Enterprise architecture
+        try:
+            from app.routes.auth_routes import auth_bp as web_auth_bp
+            from app.routes.dashboard_routes import dashboard_bp
+            from app.routes.document_routes import doc_bp
+            from app.routes.conversation_routes import conv_bp
+            from app.routes.analytics_routes import analytics_bp
+            from app.routes.provider_routes import provider_bp
+            from app.routes.settings_routes import settings_bp
+            app.register_blueprint(web_auth_bp, url_prefix="/auth")
+            app.register_blueprint(dashboard_bp, url_prefix="/dashboard")
+            app.register_blueprint(doc_bp, url_prefix="/documents")
+            app.register_blueprint(conv_bp, url_prefix="/conversations")
+            app.register_blueprint(analytics_bp, url_prefix="/analytics")
+            app.register_blueprint(provider_bp, url_prefix="/providers")
+            app.register_blueprint(settings_bp, url_prefix="/settings")
+        except Exception:
+            pass
 
         # روت بررسی سلامت سرویس (Health Check)
         @app.route("/health", methods=["GET"])

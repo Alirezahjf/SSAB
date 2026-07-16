@@ -8,7 +8,7 @@
 
 import os
 from pathlib import Path
-from typing import Optional
+from typing import Optional, Dict
 from dotenv import load_dotenv
 
 # بارگذاری متغیرهای فایل .env در صورت وجود
@@ -54,22 +54,53 @@ class AIConfig:
     OPENAI_API_KEY: Optional[str] = os.getenv("OPENAI_API_KEY")
     OPENAI_BASE_URL: Optional[str] = os.getenv("OPENAI_BASE_URL", "https://api.openai.com/v1")
     
-    # تنظیمات مدل‌های OpenAI
     EMBEDDING_MODEL: str = os.getenv("EMBEDDING_MODEL", "text-embedding-3-small")
     LLM_MODEL: str = os.getenv("LLM_MODEL", "gpt-4o-mini")
     LLM_TEMPERATURE: float = float(os.getenv("LLM_TEMPERATURE", "0.1"))
     
-    # تنظیمات پردازش و چانک‌بندی (Chunking Strategy)
+    DEFAULT_AI_PROVIDER: str = os.getenv("DEFAULT_AI_PROVIDER", "openai")
+    ANTHROPIC_API_KEY: Optional[str] = os.getenv("ANTHROPIC_API_KEY")
+    ANTHROPIC_DEFAULT_MODEL: str = os.getenv("ANTHROPIC_DEFAULT_MODEL", "claude-3-5-sonnet-20241022")
+    GOOGLE_API_KEY: Optional[str] = os.getenv("GOOGLE_API_KEY")
+    GOOGLE_DEFAULT_MODEL: str = os.getenv("GOOGLE_DEFAULT_MODEL", "gemini-1.5-pro")
+    GROQ_API_KEY: Optional[str] = os.getenv("GROQ_API_KEY")
+    GROQ_DEFAULT_MODEL: str = os.getenv("GROQ_DEFAULT_MODEL", "llama-3.1-70b-versatile")
+    OLLAMA_BASE_URL: str = os.getenv("OLLAMA_BASE_URL", "http://localhost:11434")
+    OLLAMA_DEFAULT_MODEL: str = os.getenv("OLLAMA_DEFAULT_MODEL", "llama3.1")
+    OPENROUTER_API_KEY: Optional[str] = os.getenv("OPENROUTER_API_KEY")
+    OPENROUTER_DEFAULT_MODEL: str = os.getenv("OPENROUTER_DEFAULT_MODEL", "openai/gpt-4o")
+    GAPGPT_API_KEY: Optional[str] = os.getenv("GAPGPT_API_KEY")
+    GAPGPT_BASE_URL: str = os.getenv("GAPGPT_BASE_URL", "https://gapgpt.app/api/v1")
+    GAPGPT_DEFAULT_MODEL: str = os.getenv("GAPGPT_DEFAULT_MODEL", "gpt-4o")
+    AVVAL_API_KEY: Optional[str] = os.getenv("AVVAL_API_KEY")
+    AVVAL_BASE_URL: str = os.getenv("AVVAL_BASE_URL", "https://api.avalai.ir/v1")
+    AVVAL_DEFAULT_MODEL: str = os.getenv("AVVAL_DEFAULT_MODEL", "gpt-4o")
+    AWAN_API_KEY: Optional[str] = os.getenv("AWAN_API_KEY")
+    AWAN_BASE_URL: str = os.getenv("AWAN_BASE_URL", "https://api.awanllm.com/v1")
+    AWAN_DEFAULT_MODEL: str = os.getenv("AWAN_DEFAULT_MODEL", "llama-3.1-8b")
+    HARF_API_KEY: Optional[str] = os.getenv("HARF_API_KEY")
+    HARF_BASE_URL: str = os.getenv("HARF_BASE_URL", "https://harf.ai/api/v1")
+    HARF_DEFAULT_MODEL: str = os.getenv("HARF_DEFAULT_MODEL", "harf-default")
+    CUSTOM_PROVIDER_API_KEY: Optional[str] = os.getenv("CUSTOM_PROVIDER_API_KEY")
+    CUSTOM_PROVIDER_BASE_URL: str = os.getenv("CUSTOM_PROVIDER_BASE_URL", "")
+    CUSTOM_PROVIDER_MODEL: str = os.getenv("CUSTOM_PROVIDER_MODEL", "custom-model")
+    CUSTOM_PROVIDER_HEADERS: Dict = {}
+    
+    RAG_CHUNK_SIZE: int = int(os.getenv("RAG_CHUNK_SIZE", "1000"))
+    RAG_CHUNK_OVERLAP: int = int(os.getenv("RAG_CHUNK_OVERLAP", "200"))
+    RAG_TOP_K: int = int(os.getenv("RAG_TOP_K", "5"))
+    RAG_SIMILARITY_THRESHOLD: float = float(os.getenv("RAG_SIMILARITY_THRESHOLD", "0.7"))
+    RAG_USE_HYBRID_SEARCH: bool = os.getenv("RAG_USE_HYBRID_SEARCH", "True").lower() in ("true", "1", "yes")
+    RAG_USE_RERANKER: bool = os.getenv("RAG_USE_RERANKER", "True").lower() in ("true", "1", "yes")
+    RAG_MAX_CONTEXT_LENGTH: int = int(os.getenv("RAG_MAX_CONTEXT_LENGTH", "8000"))
+    
     CHUNK_SIZE: int = int(os.getenv("CHUNK_SIZE", "1000"))
     CHUNK_OVERLAP: int = int(os.getenv("CHUNK_OVERLAP", "200"))
     RETRIEVER_TOP_K: int = int(os.getenv("RETRIEVER_TOP_K", "4"))
 
     @classmethod
     def validate(cls) -> None:
-        """اعتبارسنجی وجود کلیدهای حیاتی API برای سرویس هوش مصنوعی."""
-        if not cls.OPENAI_API_KEY or cls.OPENAI_API_KEY == "your-openai-api-key-here":
-            # در حالت توسعه اگر کلید تنظیم نشده باشد هشدار داده می‌شود
-            pass
+        pass
 
 
 class TelegramConfig:
